@@ -1,0 +1,13 @@
+schema = "animus.plugin.v1"
+name = "animus-provider-acp"
+version = "0.1.0"
+plugin_kind = "provider"
+description = "Generic ACP (Agent Client Protocol) client provider plugin"
+
+[capabilities]
+streaming = true
+progress = false
+cancellation = true
+
+[binary]
+default = "animus-provider-acp"
