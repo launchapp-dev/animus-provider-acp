@@ -248,32 +248,30 @@ fn build_gate_context(request: &SessionRequest) -> GateContext {
 
 /// Whether the run opted into human-in-the-loop approvals.
 ///
-/// The kernel signals approvals by inserting `extras.approvals == true` as a
-/// top-level `agent/run` param. However the v0.1.16 `animus-plugin-runtime`
-/// `run_provider` rebuilds `SessionRequest.extras` from a fixed allow-list and
-/// drops `approvals`, forwarding only `runtime_contract`. To keep the gate live
-/// under both the direct (test) and plugin-host paths we treat approvals as
-/// enabled when ANY of these hold:
+/// Gating is enabled ONLY by the precise `extras.approvals == true` signal.
+/// The workflow-runner sets that flag exclusively when the phase's agent
+/// profile carries an `approval_policy`, so it is the exact signal for whether
+/// this phase wants human-in-the-loop approvals.
 ///
-/// - top-level `extras.approvals == true` (direct path / future runtime), or
-/// - the kernel pinned an approval identity at `runtime_contract.mcp.agent_id`
-///   (the kernel sets this on the MCP gate contract precisely when approvals
-///   apply).
+/// The top-level `approvals` param survives the plugin-host path intact:
+/// `animus-plugin-runtime` v0.1.16 `AgentRunParams` has no named `approvals`
+/// field, so the `#[serde(flatten)] extras` catch-all captures it and
+/// `build_session_request` forwards it into `SessionRequest.extras`. There is
+/// no allow-list that strips it. So `extras.approvals` reaches us under both
+/// the direct (test) path and the plugin-host path.
 ///
-/// This fails SAFE: it can only turn gating ON, never off, and the agent
-/// profile's own `approval_policy` (allow/deny/ask) governs every verdict.
+/// We deliberately do NOT fall back to `runtime_contract.mcp.agent_id`. The
+/// runner pins `agent_id` on EVERY phase for MCP scoping, so treating its
+/// presence as a gate trigger over-gates phases that have no `approval_policy`
+/// — `decide_approval` would then escalate (and hang) on phases that should
+/// run unattended. The `agent_id` pin remains the scoping identity (resolved
+/// via `resolve_agent_id` for the approve-hook `--agent-id` arg); it is not a
+/// gate trigger.
 fn approvals_enabled(extras: &Value) -> bool {
-    if extras
+    extras
         .get("approvals")
         .and_then(Value::as_bool)
         .unwrap_or(false)
-    {
-        return true;
-    }
-    extras
-        .pointer("/runtime_contract/mcp/agent_id")
-        .and_then(Value::as_str)
-        .is_some_and(|s| !s.trim().is_empty())
 }
 
 /// Resolve the agent profile id from `runtime_contract.mcp.agent_id`, falling
@@ -968,10 +966,25 @@ mod tests {
     }
 
     #[test]
-    fn approvals_enabled_via_runtime_contract_agent_id() {
-        // Plugin-host path: `approvals` is dropped by the runtime, but the
-        // pinned agent_id in the runtime contract still turns the gate ON.
+    fn approvals_disabled_when_only_agent_id_pinned() {
+        // The runner pins `agent_id` on every phase for MCP scoping. Its
+        // presence must NOT turn the gate ON, or no-policy phases over-gate
+        // and decide_approval hangs. Without `approvals: true` the gate is OFF.
+        assert!(!approvals_enabled(&json!({
+            "runtime_contract": { "mcp": { "agent_id": "swe" } }
+        })));
+    }
+
+    #[test]
+    fn approvals_enabled_when_pinned_agent_id_and_flag_both_present() {
+        // The plugin-host path forwards the top-level `approvals` param into
+        // extras via `animus-plugin-runtime`'s `#[serde(flatten)] extras`
+        // catch-all (no allow-list strips it), so an approval-enabled phase
+        // arrives with BOTH the pinned scoping agent_id AND `approvals: true`.
+        // That combination must gate ON — driven by the precise flag, not the
+        // agent_id pin.
         assert!(approvals_enabled(&json!({
+            "approvals": true,
             "runtime_contract": { "mcp": { "agent_id": "swe" } }
         })));
     }
