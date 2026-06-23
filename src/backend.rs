@@ -76,7 +76,7 @@ impl SessionBackend for AcpSessionBackend {
     fn info(&self) -> SessionBackendInfo {
         SessionBackendInfo {
             kind: SessionBackendKind::Subprocess,
-            provider_tool: "acp".to_string(),
+            provider_tool: self.config.provider_tool.clone(),
             stability: SessionStability::Experimental,
             display_name: "ACP client".to_string(),
         }
