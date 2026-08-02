@@ -1,6 +1,6 @@
 [package]
 name = "animus-provider-acp"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 license = "MIT"
 description = "Generic ACP (Agent Client Protocol) client provider plugin for Animus"

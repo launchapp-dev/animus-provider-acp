@@ -1,6 +1,6 @@
 schema = "animus.plugin.v1"
 name = "animus-provider-acp"
-version = "0.1.0"
+version = "0.1.2"
 plugin_kind = "provider"
 description = "Generic ACP (Agent Client Protocol) client provider plugin"
 

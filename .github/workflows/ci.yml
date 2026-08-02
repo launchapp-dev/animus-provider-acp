@@ -28,5 +28,12 @@ jobs:
         run: cargo clippy --all-targets --all-features
       - name: build
         run: cargo build --release
+      - name: release identity
+        run: |
+          set -euo pipefail
+          PACKAGE_VERSION="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "animus-provider-acp") | .version')"
+          MANIFEST_VERSION="$(target/release/animus-provider-acp --manifest | jq -r '.version')"
+          test -n "${PACKAGE_VERSION}"
+          test "${MANIFEST_VERSION}" = "${PACKAGE_VERSION}"
       - name: test
         run: cargo test --all-features
