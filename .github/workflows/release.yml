@@ -50,6 +50,16 @@ jobs:
       - name: build (native)
         if: '!matrix.cross'
         run: cargo build --release --target ${{ matrix.target }}
+      - name: release identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_VERSION="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "animus-provider-acp") | .version')"
+          DESCRIPTOR_VERSION="$(awk -F'"' '/^version = "/ { print $2; exit }' plugin.toml)"
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          test -n "${PACKAGE_VERSION}"
+          test "${DESCRIPTOR_VERSION}" = "${PACKAGE_VERSION}"
+          test "${TAG_VERSION}" = "${PACKAGE_VERSION}"
       - name: package
         run: |
           mkdir -p dist

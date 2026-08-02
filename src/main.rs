@@ -125,3 +125,19 @@ fn emit_manifest_if_requested() {
     );
     std::process::exit(0);
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn plugin_descriptor_version_matches_package() {
+        let descriptor_version = include_str!("../plugin.toml")
+            .lines()
+            .find_map(|line| {
+                line.strip_prefix("version = \"")
+                    .and_then(|value| value.strip_suffix('"'))
+            })
+            .expect("plugin.toml version");
+
+        assert_eq!(descriptor_version, env!("CARGO_PKG_VERSION"));
+    }
+}
