@@ -16,8 +16,8 @@ See the design docs in the kernel repo:
 Per `agent/run` the provider:
 
 1. **Resolves the harness command** from the request `model` (or an override —
-   see Config), e.g. `gemini-*` → `gemini --acp`, `opencode`/`gpt`/`o1`/`o3` →
-   `opencode acp`.
+   see Config), e.g. `gemini-*` → `gemini --acp`, `kimi-*` → `kimi acp`,
+   `opencode`/`gpt`/`o1`/`o3` → `opencode acp`.
 2. **Spawns** that binary with `cwd = request.cwd`, env from the request (and
    `CLAUDECODE` removed), wraps its stdio into an `agent-client-protocol`
    client connection.
