@@ -121,11 +121,14 @@ impl Default for AcpConfig {
 
 /// Built-in mapping from a model id prefix to the ACP harness command.
 ///
-/// Order matters: the first matching prefix wins. Gemini's `--acp` and
-/// OpenCode's `acp` subcommands are the v1 validated harnesses.
+/// Order matters: the first matching prefix wins. Gemini's `--acp`,
+/// Kimi Code's `acp`, and OpenCode's `acp` subcommands are the v1 validated
+/// harnesses.
 fn builtin_command_table() -> Vec<(&'static str, AcpCommand)> {
     vec![
         ("gemini", AcpCommand::new("gemini", ["--acp"])),
+        // Kimi Code CLI (@moonshot-ai/kimi-code) serves ACP via `kimi acp`.
+        ("kimi", AcpCommand::new("kimi", ["acp"])),
         ("opencode", AcpCommand::new("opencode", ["acp"])),
         // Common OpenAI-style model ids routed through opencode by default.
         ("gpt", AcpCommand::new("opencode", ["acp"])),
@@ -220,6 +223,7 @@ fn infer_args_for_bin(bin: &str) -> Vec<String> {
         .to_ascii_lowercase();
     match stem.as_str() {
         "gemini" => vec!["--acp".to_string()],
+        "kimi" => vec!["acp".to_string()],
         "opencode" => vec!["acp".to_string()],
         _ => Vec::new(),
     }
@@ -236,6 +240,16 @@ mod tests {
         let cmd = resolve_command(&cfg, "gemini-2.5-flash", &json!({})).unwrap();
         assert_eq!(cmd.bin, "gemini");
         assert_eq!(cmd.args, vec!["--acp".to_string()]);
+    }
+
+    #[test]
+    fn kimi_model_maps_to_kimi_acp() {
+        let cfg = AcpConfig::for_testing("kimi-k2");
+        for model in ["kimi-k2", "kimi-k2-instruct", "KIMI-K2"] {
+            let cmd = resolve_command(&cfg, model, &json!({})).unwrap();
+            assert_eq!(cmd.bin, "kimi", "model {model}");
+            assert_eq!(cmd.args, vec!["acp".to_string()], "model {model}");
+        }
     }
 
     #[test]
